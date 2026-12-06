@@ -1,0 +1,289 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>地图找房 · 漫和居公寓</title><link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
+.mf{display:flex;flex-direction:column;height:calc(100dvh - 49px);max-width:760px;margin:0 auto;position:relative}
+.mf .mf-search{margin:10px 16px 2px;background:#fff;border-radius:999px;display:flex;align-items:center;gap:8px;padding:11px 18px;box-shadow:var(--shadow-sm)}
+.mf .mf-search span{color:var(--faint);font-size:17px}
+.mf .mf-search input{border:0;outline:0;flex:1;font-size:15px;background:transparent;font-family:inherit}
+.mf .mf-search input::placeholder{color:#B9B5A8}
+.mf .mf-search .x{cursor:pointer;display:none}
+.mf .mf-tabs{display:flex;padding:6px 16px 8px;position:relative;z-index:600}
+.mf .mf-tabs .tab{flex:1;text-align:center;font-size:16px;color:#4c4a42;font-weight:500;cursor:pointer;padding:6px 0}
+.mf .mf-tabs .tab.on{color:var(--accent);font-weight:700}
+.mf .mf-tabs .tab i{font-style:normal;font-size:11px}
+.mf .panel{position:absolute;left:12px;right:12px;top:118px;z-index:700;background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);padding:20px;max-height:64%;overflow-y:auto;display:none}
+.mf .panel.show{display:block}
+.mf .sec{font-size:16px;font-weight:700;margin:18px 0 12px}
+.mf .sec:first-child{margin-top:0}
+.mf .opts{display:flex;flex-wrap:wrap;gap:10px}
+.mf .opt{background:#F4F2EC;color:#4c4a42;font-size:14px;border-radius:9px;padding:11px 18px;cursor:pointer;font-weight:500;border:0;font-family:inherit}
+.mf .opt.on{background:var(--accent);color:#fff;font-weight:600}
+.mf .pfoot{display:flex;gap:10px;margin-top:22px}
+.mf .btn-clear{flex:0 0 100px;text-align:center;background:#EDEBE4;color:var(--muted);font-size:15px;font-weight:600;border-radius:10px;padding:13px 0;cursor:pointer;border:0;font-family:inherit}
+.mf .btn-ok{flex:1;text-align:center;background:var(--accent);color:#fff;font-size:15px;font-weight:700;border-radius:10px;padding:13px 0;cursor:pointer;border:0;font-family:inherit}
+.mf .pos-panel{padding:0;overflow:hidden}
+.mf .pos-wrap{display:flex;height:340px}
+.mf .pos-side{width:74px;background:#F4F2EC;flex-shrink:0}
+.mf .pos-side div{font-size:15px;color:#4c4a42;text-align:center;padding:15px 0;cursor:pointer;font-weight:500}
+.mf .pos-side div.on{background:#fff;color:var(--accent);font-weight:700;border-left:3px solid var(--accent)}
+.mf .pos-mid{width:104px;flex-shrink:0;border-right:1px solid #EFEDE6;overflow-y:auto}
+.mf .pos-right{flex:1;overflow-y:auto}
+.mf .pos-opt{font-size:14.5px;color:#33322c;padding:13px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.mf .pos-opt.on{color:var(--accent);font-weight:700}
+.mf .radio{width:17px;height:17px;border-radius:50%;border:2px solid #C7C2B4;flex-shrink:0}
+.mf .radio.on{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px #fff}
+.mf .pos-foot{padding:12px 16px;border-top:1px solid #EFEDE6;display:flex;gap:10px}
+.mf .pos-hint{color:var(--faint);font-size:13px;padding:14px}
+.mf .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mf .price-grid .opt{text-align:center;padding:13px 4px}
+.mf .range-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 4px}
+.mf .range-head .lab{font-size:16px;font-weight:700}
+.mf .range-head .val{color:#E8930C;font-size:15px;font-weight:600}
+.mf input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0}
+.mf .range-marks{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.mf .map-wrap{position:relative;flex:1;min-height:300px}
+.mf #map{position:absolute;inset:0;background:#E9E6DD}
+.mf .bubble{background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 13px;white-space:nowrap;box-shadow:0 4px 14px rgba(12,74,56,.4);cursor:pointer;position:relative;text-align:center;font-family:inherit}
+.mf .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--accent);border-bottom:0}
+.mf .bubble.sel{background:var(--gold)}
+.mf .bubble.sel::after{border-top-color:var(--gold)}
+.mf .bubble.full{background:#8a8578}
+.mf .bubble.full::after{border-top-color:#8a8578}
+.mf .count-bar{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:500;background:rgba(12,74,56,.93);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;white-space:nowrap}
+.mf .locate{position:absolute;right:14px;bottom:16px;z-index:500;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--accent);font-size:23px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-md);cursor:pointer;border:0}
+.mf .empty-tip{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:500;background:rgba(255,255,255,.97);border-radius:14px;padding:18px 22px;text-align:center;font-size:14px;color:#4c4a42;box-shadow:var(--shadow-md);display:none}
+.mf .empty-tip button{margin-top:10px;background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.mf .sel-card{display:none;background:#fff;border-radius:20px;padding:12px;margin:10px 12px 14px;box-shadow:var(--shadow-md);gap:12px}
+.mf .sel-card.show{display:flex}
+.mf .sel-card img{width:104px;height:118px;object-fit:cover;border-radius:14px;background:#E9E6DD;flex-shrink:0}
+.mf .sel-info{flex:1;min-width:0}
+.mf .sel-name-row{display:flex;align-items:center;gap:8px}
+.mf .sel-name{font-size:17px;font-weight:700;white-space:nowrap}
+.mf .badge-avail{background:#E7F4EC;color:var(--accent-mid);font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px}
+.mf .sel-price{color:var(--gold);font-weight:800;font-size:21px;margin-top:2px}
+.mf .sel-price small{color:var(--muted);font-weight:400;font-size:12px}
+.mf .sel-line{color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf .sel-types{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.mf .sel-types span{background:#F1EFE8;color:#4c4a42;font-size:11.5px;border-radius:999px;padding:4px 10px}
+.mf .sel-actions{display:flex;flex-direction:column;justify-content:center;gap:8px;flex-shrink:0}
+.mf .sel-actions a{text-align:center;font-size:13.5px;font-weight:700;border-radius:999px;padding:8px 14px}
+.mf .a-nav{color:var(--accent);background:var(--accent-soft)}
+.mf .a-go{color:#fff;background:var(--accent)}
+.leaflet-control-attribution{font-size:9px!important}
+.map-entry{display:flex;align-items:center;gap:14px;background:var(--accent);border-radius:20px;padding:16px 20px;margin:14px 0 2px;box-shadow:0 10px 26px rgba(12,74,56,.28)}
+.map-entry .me-ico{font-size:26px}
+.map-entry .me-t{flex:1;min-width:0}
+.map-entry .me-title{color:#fff;font-size:17px;font-weight:700}
+.map-entry .me-sub{color:rgba(255,255,255,.75);font-size:12.5px;margin-top:1px}
+.map-entry .me-go{color:#E9C98A;font-size:26px;font-weight:300}
+</style></head>
+<body>
+<div class="topbar"><a class="brand" href="index.html">漫和居公寓</a><span class="tb-badge">地图找房</span></div>
+<div class="mf">
+  <div class="mf-search"><span>⌕</span><input id="kw" placeholder="请输入小区名或地铁站"><span class="x" id="kwx">✕</span></div>
+  <div class="mf-tabs">
+    <div class="tab" data-panel="pos">位置 <i>▾</i></div>
+    <div class="tab" data-panel="price">价格 <i>▾</i></div>
+    <div class="tab" data-panel="filter">筛选 <i>▾</i></div>
+  </div>
+  <div class="panel pos-panel" id="panel-pos">
+    <div class="pos-wrap">
+      <div class="pos-side"><div class="on" data-postab="metro">地铁</div><div data-postab="district">区域</div></div>
+      <div class="pos-mid" id="pos-mid"></div>
+      <div class="pos-right" id="pos-right"></div>
+    </div>
+    <div class="pos-foot"><button class="btn-clear" data-clear>清空</button><button class="btn-ok" data-ok>确定</button></div>
+  </div>
+  <div class="panel" id="panel-price">
+    <div class="price-grid" id="price-grid"></div>
+    <div class="range-head"><span class="lab">价格区间</span><span class="val" id="range-val">价格不限</span></div>
+    <input type="range" id="rmin" min="0" max="4000" step="100" value="0">
+    <input type="range" id="rmax" min="0" max="4000" step="100" value="4000">
+    <div class="range-marks"><span>0</span><span>拖动滑块自定义 · 右端到底 = 不限</span><span>不限</span></div>
+    <div class="pfoot"><button class="btn-clear" data-clear>清空</button><button class="btn-ok" data-ok>确定</button></div>
+  </div>
+  <div class="panel" id="panel-filter">
+    <div class="sec">类型</div><div class="opts" id="f-rental"></div>
+    <div class="sec">租期</div><div class="opts" id="f-lease"></div>
+    <div class="sec">户型</div><div class="opts" id="f-bed"></div>
+    <div class="sec">中介费</div><div class="opts" id="f-fee"></div>
+    <div class="sec">标签</div><div class="opts" id="f-tags"></div>
+    <div class="pfoot"><button class="btn-clear" data-clear>清空</button><button class="btn-ok" data-ok>确定</button></div>
+  </div>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="count-bar" id="count">正在加载门店…</div>
+    <div class="empty-tip" id="empty"><div>这个条件下暂时没有门店</div><button id="reset">清空筛选条件</button></div>
+    <button class="locate" id="locate" title="定位">◎</button>
+  </div>
+  <div class="sel-card" id="sel"></div>
+</div>
+<script src="js/config.js"></script><script src="js/demo-data.js"></script><script src="js/data-service.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const LINES = {"1号线": ["汉口北", "滠口新城", "滕子岗", "堤角", "新荣", "丹水池", "徐州新村", "二七路", "头道街", "黄浦路", "三阳路", "大智路", "循礼门", "友谊路", "利济北路", "崇仁路", "硚口路", "太平洋", "宗关", "汉西一路", "古田四路", "古田三路", "古田二路", "古田一路", "舵落口", "竹叶海", "额头湾", "五环大道", "东吴大道", "码头潭公园", "三店", "径河"], "2号线": ["天河机场", "航空总部", "宋家岗", "巨龙大道", "盘龙城", "宏图大道", "常青城", "金银潭", "常青花园", "长港路", "汉口火车站", "范湖", "王家墩东", "青年路", "中山公园", "循礼门", "江汉路", "积玉桥", "螃蟹岬", "小龟山", "洪山广场", "中南路", "宝通寺", "街道口", "广埠屯", "虎泉", "杨家湾", "光谷广场", "珞雄路", "华中科技大学", "光谷大道", "佳园路", "武汉东站", "黄龙山路", "金融港北", "秀湖", "藏龙东街", "佛祖岭"], "3号线": ["宏图大道", "市民之家", "后湖大道", "兴业路", "二七小路", "罗家庄", "赵家条", "惠济二路", "香港路", "菱角湖", "范湖", "云飞路", "武汉商务区", "双墩", "宗关", "王家湾", "龙阳村", "陶家岭", "四新大道", "汉阳客运站", "三角湖", "体育中心", "东风公司", "沌阳大道"], "4号线": ["武汉火车站", "杨春湖", "工业四路", "仁和路", "园林路", "罗家港", "铁机路", "岳家嘴", "东亭", "青鱼嘴", "楚河汉街", "洪山广场", "中南路", "梅苑小区", "武昌火车站", "首义路", "复兴路", "拦江路", "钟家村", "汉阳火车站", "五里墩", "七里庙", "十里铺", "王家湾", "玉龙路", "永安堂", "孟家铺", "黄金口", "新天", "集贤", "知音", "新农", "凤凰路", "蔡甸广场", "临嶂大道", "新庙村", "柏林"], "5号线": ["武汉站东广场", "厂前", "武钢", "工人村", "青宜居", "红钢城", "和平公园", "建设二路", "科普公园", "余家头", "杨园铁四院", "徐家棚", "三角路", "三层楼", "积玉桥", "昙华林武胜门", "司门口黄鹤楼", "彭刘杨", "复兴路", "八铺街", "烽火村", "张家湾", "光霞", "白沙六路", "中医药大学", "黄家湖（武科大）", "红霞"], "6号线": ["新城十一路", "码头潭公园", "五环体育中心", "二雅路", "海口三路", "金银湖公园", "金银湖", "园博园北", "轻工大学", "常青花园", "杨汊湖", "石桥", "唐家墩", "三眼桥", "香港路", "苗栗路", "大智路", "江汉路", "六渡桥", "汉正街", "武胜路", "琴台", "前进村", "建港", "马鹦路", "钟家村", "国博中心北", "国博中心南", "老关村", "江城大道", "车城东路", "东风公司"], "7号线": ["黄陂广场", "百泰路", "青紫村", "横店", "裕福路", "天阳大道", "腾龙大道", "巨龙大道", "汤云海路", "马池", "园博园北", "园博园", "常码头", "武汉商务区", "王家墩东", "取水楼", "香港路", "三阳路", "徐家棚", "湖北大学", "新河街", "螃蟹岬", "小东门", "武昌火车站", "瑞安街", "建安街", "湖工大", "板桥", "野芷湖", "新路村", "大花岭", "江夏客厅", "谭鑫培公园", "北华街", "纸坊大街", "青龙山地铁小镇"], "8号线": ["金潭路", "宏图大道", "塔子湖", "中一路", "竹叶山", "赵家条", "黄浦路", "徐家棚", "徐东", "汪家墩", "岳家嘴", "梨园", "省博湖北日报", "中南医院", "水果湖", "洪山路", "小洪山", "街道口", "马房山", "文治街", "文昌路", "省农科院", "马湖", "野芷湖", "黄家湖地铁小镇", "军运村"], "11号线": ["江安路", "紫阳湖", "武昌站东广场", "丁字桥", "马房山", "虎泉", "武汉体育学院", "光谷广场", "关山大道", "武汉东站", "湖口", "同济医院", "光谷生物园", "光谷四路", "光谷五路", "光谷六路", "豹澥", "光谷七路", "长岭山", "未来一路", "未来三路", "左岭", "葛店南站"], "12号线": ["港都花园", "科普公园", "丹水池", "兴业路", "后湖四路", "中一路", "石桥", "汉口火车站北广场", "华安里", "汉西路北", "双墩", "太平洋北", "汉阳铁厂", "十里铺", "墨水湖公园", "墨水湖南", "芳岛湿地公园", "四新南路", "四新中路", "国博新城", "国博中心南", "夹套河路", "白沙西路"], "16号线": ["国博中心南", "老关村", "南太子湖", "沌口", "小军山", "枫林", "大军山", "桂子湖", "马影河", "协子河", "湾湖", "周家河", "纱帽", "汉南通用机场"], "19号线": ["武汉站西广场", "武东", "古家山", "花山新城", "花山河", "光谷五路", "新月溪公园"], "21号线": ["后湖大道", "百步亭花园路", "新荣客运站", "幸福湾", "朱家河", "谌家矶", "青龙", "高车", "武湖", "沙口", "军民村", "武生院", "阳逻", "阳逻开发区", "施岗", "金台"]};
+const SHORT_RENT = new Set(["qiaokou-tiandi","fozuling-fenghuang","guanggu-dong"]);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function img(p){ if(!p) return ""; if(/^https?:\/\//.test(p)) return p; return "https://manheju-media-1424222315.cos.ap-guangzhou.myqcloud.com/"+String(p).replace(/^\//,""); }
+function parsePrice(sm){ const m=String(sm||"").match(/月租\s*(\d+)/); return m?Number(m[1]):null; }
+function bedroomsOf(name){ const n=String(name||""); if(/二室|两室|2室|二房/.test(n)) return 2; if(/三室|3室|三房/.test(n)) return 3; if(/四室|4室/.test(n)) return 4; return 1; }
+function typeTags(text){ const out=[]; if(/独立卫浴|独立卫生间|独卫/.test(text)) out.push("独卫"); if(/阳台/.test(text)) out.push("带阳台"); return out; }
+function metroOf(tn){
+  const s=String(tn||""), out=[]; const re=/([^\s·・（(]+?站)\s*[（(]([^）)]*)[）)]/g; let m;
+  while((m=re.exec(s))!==null){ const ls=[...m[2].matchAll(/(\d+号线)/g)].map(x=>x[1]);
+    if(ls.length) ls.forEach(line=>out.push({station:m[1],line})); else out.push({station:m[1],line:""}); }
+  if(!out.length){ const b=s.match(/(\d+号线)([^\s·・]+?站)/); if(b) out.push({station:b[2],line:b[1]}); }
+  return out;
+}
+function districtOf(a){ const m=String(a||"").match(/武汉市(.+?区)/); return m?m[1]:""; }
+
+let STORES = [], DISTRICTS = [];
+const PRICE_PRESETS = [
+  {k:"all",label:"不限",min:0,max:Infinity},{k:"p1",label:"1000元以下",min:0,max:1000},
+  {k:"p2",label:"1000~2000元",min:1000,max:2000},{k:"p3",label:"2000~3000元",min:2000,max:3000},
+  {k:"p4",label:"3000~4000元",min:3000,max:4000},{k:"p5",label:"4000 以上",min:4000,max:Infinity}
+];
+const emptyF = () => ({line:"",station:"",district:"",priceKey:"all",rmin:0,rmax:4000,rental:"",lease:"",bed:"",fee:"",tags:[]});
+let F = emptyF(), D = emptyF(), panel = "", posTab = "metro", selectedId = null, markers = {};
+const map = L.map("map",{zoomControl:false}).setView([30.56,114.31],11);
+L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",{subdomains:["1","2","3","4"],maxZoom:18,attribution:"© 高德地图"}).addTo(map);
+
+const strip = s => (s||"").replace(/站$/,"");
+function priceHit(s,min,max){ const ps=s.types.map(t=>t.price).filter(p=>p); if(!ps.length) return s.price>=min && s.price<max; return ps.some(p=>p>=min && p<max); }
+function rangeOf(f){ if(f.rmin>0||f.rmax<4000) return {min:f.rmin,max:f.rmax>=4000?Infinity:f.rmax}; const p=PRICE_PRESETS.find(x=>x.k===f.priceKey)||PRICE_PRESETS[0]; return {min:p.min,max:p.max}; }
+function match(s,f,kw){
+  if(kw){ const hay=[s.name,s.address,s.transit,s.landmark,s.district,...s.metro.map(m=>m.station)].join(" "); if(!hay.includes(kw)) return false; }
+  if(f.station && !s.metro.some(m=>strip(m.station)===f.station)) return false;
+  if(!f.station && f.line && !s.metro.some(m=>m.line===f.line)) return false;
+  if(f.district && s.district!==f.district) return false;
+  const r=rangeOf(f); if((r.min>0||r.max!==Infinity) && !priceHit(s,r.min,r.max)) return false;
+  if(f.rental && !s.rentalTypes.includes(f.rental)) return false;
+  if(f.lease && !s.lease.includes(f.lease)) return false;
+  if(f.bed){ const ok = f.bed==="4室+" ? s.bedrooms.some(b=>b>=4) : s.bedrooms.includes(parseInt(f.bed)); if(!ok) return false; }
+  if(f.fee && s.fee!==f.fee) return false;
+  if(f.tags.length && !f.tags.every(t=>s.tags.includes(t))) return false;
+  return true;
+}
+function bubbleHtml(s){ const label = s.isFull ? esc(s.name)+" · 已满租" : (s.rooms>0 ? esc(s.name)+" ("+s.rooms+"套)" : esc(s.name)+" ¥"+s.price+"起");
+  return `<div class="bubble ${selectedId===s.slug?'sel':''} ${s.isFull?'full':''}">${label}</div>`; }
+function apply(){
+  const kw=document.getElementById("kw").value.trim();
+  const list=STORES.filter(s=>match(s,F,kw));
+  Object.values(markers).forEach(m=>map.removeLayer(m)); markers={};
+  list.forEach(s=>{
+    const icon=L.divIcon({className:"",html:bubbleHtml(s),iconSize:null,iconAnchor:[60,18]});
+    const mk=L.marker([s.lat,s.lng],{icon}).addTo(map);
+    mk.on("click",()=>{ selectedId=s.slug; renderSel(s); apply(); map.panTo([s.lat,s.lng]); });
+    markers[s.slug]=mk;
+  });
+  const c=document.getElementById("count");
+  c.textContent=`共 ${list.length} 家门店 · 点气泡看门店`; c.style.display=list.length?"block":"none";
+  document.getElementById("empty").style.display=list.length?"none":"block";
+  if(selectedId && !list.some(s=>s.slug===selectedId)){ selectedId=null; document.getElementById("sel").classList.remove("show"); }
+}
+function renderSel(s){
+  const el=document.getElementById("sel");
+  const types=s.types.slice(0,4).map(t=>`<span>${esc(t.name)} ¥${t.price??"-"}</span>`).join("");
+  const nav=`https://uri.amap.com/marker?position=${s.lng},${s.lat}&name=${encodeURIComponent("漫和居·"+s.name)}`;
+  el.innerHTML=`
+    <img src="${esc(s.cover)}" alt="">
+    <div class="sel-info">
+      <div class="sel-name-row"><span class="sel-name">${esc(s.name)}</span>
+      ${s.isFull?'<span class="full-badge">已满租</span>':(s.rooms>0?`<span class="badge-avail">空房 ${s.rooms} 间</span>`:"")}
+      </div>
+      <div class="sel-price">¥${esc(s.price)}<small> /月起 · 无中介费</small></div>
+      <div class="sel-line">🚇 ${esc(s.transit||"")}</div>
+      <div class="sel-line">📍 ${esc(s.address||"")}</div>
+      <div class="sel-types">${types}</div>
+    </div>
+    <div class="sel-actions">
+      <a class="a-nav" href="${nav}" target="_blank" rel="noopener">导航</a>
+      <a class="a-go" href="store.html?store=${encodeURIComponent(s.slug)}">看房型 ›</a>
+    </div>`;
+  el.classList.add("show");
+}
+const panels={pos:"panel-pos",price:"panel-price",filter:"panel-filter"};
+document.querySelectorAll(".mf .tab").forEach(t=>{
+  t.addEventListener("click",()=>{
+    const p=t.dataset.panel;
+    if(panel===p){ closePanels(); return; }
+    panel=p; D=JSON.parse(JSON.stringify(F)); syncDraft();
+    document.querySelectorAll(".mf .tab").forEach(x=>x.classList.toggle("on",x.dataset.panel===p));
+    Object.entries(panels).forEach(([k,id])=>document.getElementById(id).classList.toggle("show",k===p));
+  });
+});
+function closePanels(){ panel=""; document.querySelectorAll(".mf .tab").forEach(x=>x.classList.remove("on")); Object.values(panels).forEach(id=>document.getElementById(id).classList.remove("show")); }
+map.on("click",closePanels);
+document.querySelectorAll("[data-ok]").forEach(b=>b.addEventListener("click",()=>{ F=JSON.parse(JSON.stringify(D)); closePanels(); apply(); }));
+document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",()=>{ D=emptyF(); syncDraft(); }));
+document.getElementById("reset").addEventListener("click",()=>{ F=emptyF(); document.getElementById("kw").value=""; apply(); });
+function renderPos(){
+  const mid=document.getElementById("pos-mid"), right=document.getElementById("pos-right");
+  document.querySelectorAll(".pos-side div").forEach(d=>d.classList.toggle("on",d.dataset.postab===posTab));
+  if(posTab==="metro"){
+    mid.innerHTML=`<div class="pos-opt ${!D.line?'on':''}" data-line="">不限</div>`+Object.keys(LINES).map(l=>`<div class="pos-opt ${D.line===l?'on':''}" data-line="${l}">${l}</div>`).join("");
+    right.innerHTML=D.line ? LINES[D.line].map(st=>`<div class="pos-opt" data-station="${st}"><span>${st}</span><span class="radio ${D.station===st?'on':''}"></span></div>`).join("")
+      : `<div class="pos-hint">先选一条线路，再选站点（不选站点 = 整条线）</div>`;
+    mid.querySelectorAll("[data-line]").forEach(el=>el.addEventListener("click",()=>{ D.line=el.dataset.line; D.station=""; renderPos(); }));
+    right.querySelectorAll("[data-station]").forEach(el=>el.addEventListener("click",()=>{ D.station=D.station===el.dataset.station?"":el.dataset.station; renderPos(); }));
+  } else {
+    mid.innerHTML=`<div class="pos-hint">按行政区选门店</div>`;
+    right.innerHTML=DISTRICTS.map(d=>`<div class="pos-opt" data-district="${d}"><span>${d}</span><span class="radio ${D.district===d?'on':''}"></span></div>`).join("");
+    right.querySelectorAll("[data-district]").forEach(el=>el.addEventListener("click",()=>{ D.district=D.district===el.dataset.district?"":el.dataset.district; renderPos(); }));
+  }
+}
+document.querySelectorAll(".pos-side div").forEach(d=>d.addEventListener("click",()=>{ posTab=d.dataset.postab; renderPos(); }));
+function renderPrice(){
+  document.getElementById("price-grid").innerHTML=PRICE_PRESETS.map(p=>`<button class="opt ${D.priceKey===p.k&&D.rmin===0&&D.rmax===4000?'on':''}" data-pk="${p.k}">${p.label}</button>`).join("");
+  document.querySelectorAll("[data-pk]").forEach(el=>el.addEventListener("click",()=>{ D.priceKey=el.dataset.pk; D.rmin=0; D.rmax=4000; syncRange(); renderPrice(); }));
+  syncRange();
+}
+function syncRange(){
+  const rmin=document.getElementById("rmin"), rmax=document.getElementById("rmax");
+  rmin.value=D.rmin; rmax.value=D.rmax;
+  document.getElementById("range-val").textContent=(D.rmin===0&&D.rmax===4000)?"价格不限":`${D.rmin} ~ ${D.rmax>=4000?"不限":D.rmax} 元`;
+}
+["rmin","rmax"].forEach(id=>document.getElementById(id).addEventListener("input",e=>{
+  D[id]=parseInt(e.target.value);
+  if(D.rmin>D.rmax){ if(id==="rmin") D.rmax=D.rmin; else D.rmin=D.rmax; }
+  syncRange(); renderPrice();
+}));
+function optGroup(elId,values,cur,cb,multi){
+  const el=document.getElementById(elId);
+  el.innerHTML=values.map(v=>{ const on=multi?cur.includes(v):cur===v; return `<button class="opt ${on?'on':''}" data-v="${v}">${v||"不限"}</button>`; }).join("");
+  el.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>cb(b.dataset.v)));
+}
+function renderFilter(){
+  optGroup("f-rental",["","整租","合租"],D.rental,v=>{ D.rental=v; renderFilter(); });
+  optGroup("f-lease",["","长租","短租"],D.lease,v=>{ D.lease=v; renderFilter(); });
+  optGroup("f-bed",["","1室","2室","3室","4室+"],D.bed,v=>{ D.bed=v; renderFilter(); });
+  optGroup("f-fee",["","无中介费","有中介费"],D.fee,v=>{ D.fee=v; renderFilter(); });
+  optGroup("f-tags",["主卧","独卫","带阳台","限女生","宠物友好","押一付一","公寓"],D.tags,v=>{ D.tags=D.tags.includes(v)?D.tags.filter(t=>t!==v):[...D.tags,v]; renderFilter(); },true);
+}
+function syncDraft(){ renderPos(); renderPrice(); renderFilter(); }
+document.getElementById("kw").addEventListener("input",e=>{ document.getElementById("kwx").style.display=e.target.value?"block":"none"; apply(); });
+document.getElementById("kwx").addEventListener("click",()=>{ document.getElementById("kw").value=""; document.getElementById("kwx").style.display="none"; apply(); });
+document.getElementById("locate").addEventListener("click",()=>map.locate({setView:true,maxZoom:13}));
+
+(async function init(){
+  try{
+    const stores=await ManjuData.listPublicStores();
+    const built=[];
+    for(const s of stores){
+      if(!s.latitude||!s.longitude) continue;
+      const [types,rooms]=await Promise.all([ManjuData.listPublicRoomTypes(s.id), ManjuData.listPublicRooms(s.id)]);
+      const ts=types.map(t=>({ name:t.name, price:parsePrice(t.summary), bedrooms:bedroomsOf(t.name), tags:typeTags(t.name+" "+(t.summary||"")) }));
+      const tagSet=new Set(["押一付一","公寓"]); ts.forEach(t=>t.tags.forEach(x=>tagSet.add(x)));
+      built.push({ name:s.name, slug:s.slug, lat:Number(s.latitude), lng:Number(s.longitude), price:s.starting_price,
+        address:s.address||"", transit:s.transit_name||"", landmark:s.landmark||"", district:districtOf(s.address),
+        cover:img(s.cover_url), isFull:s.is_full===true, rooms:rooms.length, metro:metroOf(s.transit_name),
+        rentalTypes:["整租"], lease:["长租",...(SHORT_RENT.has(s.slug)?["短租"]:[])],
+        bedrooms:[...new Set(ts.map(t=>t.bedrooms))], fee:"无中介费", tags:[...tagSet], types:ts });
+    }
+    STORES=built;
+    DISTRICTS=[...new Set(STORES.map(s=>s.district).filter(Boolean))];
+    apply();
+  }catch(e){
+    document.getElementById("count").textContent="门店没加载出来，下拉或刷新重试";
+  }
+})();
+</script>
+</body></html>

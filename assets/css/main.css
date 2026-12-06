@@ -145,3 +145,11 @@ footer::after{content:"";position:absolute;inset:0;background:linear-gradient(18
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
 }
+
+/* 首页地图找房入口 */
+.map-entry{display:flex;align-items:center;gap:14px;background:var(--accent);border-radius:20px;padding:16px 20px;margin:14px 0 2px;box-shadow:0 10px 26px rgba(12,74,56,.28)}
+.map-entry .me-ico{font-size:26px}
+.map-entry .me-t{flex:1;min-width:0}
+.map-entry .me-title{color:#fff;font-size:17px;font-weight:700}
+.map-entry .me-sub{color:rgba(255,255,255,.75);font-size:12.5px;margin-top:1px}
+.map-entry .me-go{color:#E9C98A;font-size:26px;font-weight:300}
