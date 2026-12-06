@@ -1,21 +1,22 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>地图找房 · 漫和居公寓</title><link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
 .mf{display:flex;flex-direction:column;height:calc(100dvh - 49px);max-width:760px;margin:0 auto;position:relative}
-.mf .mf-search{margin:10px 16px 2px;background:#fff;border-radius:999px;display:flex;align-items:center;gap:8px;padding:11px 18px;box-shadow:var(--shadow-sm)}
-.mf .mf-search span{color:var(--faint);font-size:17px}
+.mf .mf-search{margin:12px 16px 4px;background:#fff;border-radius:999px;display:flex;align-items:center;gap:9px;padding:13px 20px;box-shadow:0 2px 6px rgba(24,44,36,.06),0 12px 30px rgba(24,44,36,.10);border:1px solid rgba(20,40,32,.05)}
+.mf .mf-search span{color:var(--accent);font-size:18px;font-weight:700}
 .mf .mf-search input{border:0;outline:0;flex:1;font-size:15px;background:transparent;font-family:inherit}
 .mf .mf-search input::placeholder{color:#B9B5A8}
 .mf .mf-search .x{cursor:pointer;display:none}
-.mf .mf-tabs{display:flex;padding:6px 16px 8px;position:relative;z-index:600}
-.mf .mf-tabs .tab{flex:1;text-align:center;font-size:16px;color:#4c4a42;font-weight:500;cursor:pointer;padding:6px 0}
-.mf .mf-tabs .tab.on{color:var(--accent);font-weight:700}
+.mf .mf-tabs{display:flex;gap:6px;margin:8px 16px 10px;padding:5px;background:#fff;border-radius:999px;box-shadow:0 2px 6px rgba(24,44,36,.05),0 10px 24px rgba(24,44,36,.07);position:relative;z-index:600}
+.mf .mf-tabs .tab{flex:1;text-align:center;font-size:15.5px;color:#4c4a42;font-weight:500;cursor:pointer;padding:8px 0;border-radius:999px;transition:all .18s}
+.mf .mf-tabs .tab.on{color:#fff;font-weight:700;background:var(--accent);box-shadow:0 4px 12px rgba(12,74,56,.35)}
 .mf .mf-tabs .tab i{font-style:normal;font-size:11px}
-.mf .panel{position:absolute;left:12px;right:12px;top:118px;z-index:700;background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);padding:20px;max-height:64%;overflow-y:auto;display:none}
+.mf .panel{position:absolute;left:12px;right:12px;top:132px;z-index:700;background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(24,44,36,.22);padding:22px;max-height:64%;overflow-y:auto;display:none;border:1px solid rgba(20,40,32,.05)}
 .mf .panel.show{display:block}
-.mf .sec{font-size:16px;font-weight:700;margin:18px 0 12px}
+.mf .sec{font-size:16px;font-weight:700;margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+.mf .sec::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
 .mf .sec:first-child{margin-top:0}
 .mf .opts{display:flex;flex-wrap:wrap;gap:10px}
-.mf .opt{background:#F4F2EC;color:#4c4a42;font-size:14px;border-radius:9px;padding:11px 18px;cursor:pointer;font-weight:500;border:0;font-family:inherit}
-.mf .opt.on{background:var(--accent);color:#fff;font-weight:600}
+.mf .opt{background:#F4F2EC;color:#4c4a42;font-size:14px;border-radius:11px;padding:11px 18px;cursor:pointer;font-weight:500;border:1px solid transparent;font-family:inherit;transition:all .15s}
+.mf .opt.on{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(12,74,56,.30)}
 .mf .pfoot{display:flex;gap:10px;margin-top:22px}
 .mf .btn-clear{flex:0 0 100px;text-align:center;background:#EDEBE4;color:var(--muted);font-size:15px;font-weight:600;border-radius:10px;padding:13px 0;cursor:pointer;border:0;font-family:inherit}
 .mf .btn-ok{flex:1;text-align:center;background:var(--accent);color:#fff;font-size:15px;font-weight:700;border-radius:10px;padding:13px 0;cursor:pointer;border:0;font-family:inherit}
@@ -40,20 +41,22 @@
 .mf input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0}
 .mf .range-marks{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 .mf .map-wrap{position:relative;flex:1;min-height:300px}
-.mf #map{position:absolute;inset:0;background:#E9E6DD}
-.mf .bubble{background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 13px;white-space:nowrap;box-shadow:0 4px 14px rgba(12,74,56,.4);cursor:pointer;position:relative;text-align:center;font-family:inherit}
+.mf #map{position:absolute;inset:0;background:#EDEBE2}
+.mf .bubble{background:linear-gradient(180deg,#14604A,#0C4A38);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:8px 15px;white-space:nowrap;box-shadow:0 6px 18px rgba(12,74,56,.45);cursor:pointer;position:relative;text-align:center;font-family:inherit;border:2px solid #fff;animation:mfbub .25s ease-out}
+.mf .bubble b{color:#F0CD8B;font-weight:800}
+@keyframes mfbub{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 .mf .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--accent);border-bottom:0}
-.mf .bubble.sel{background:var(--gold)}
-.mf .bubble.sel::after{border-top-color:var(--gold)}
+.mf .bubble.sel{background:linear-gradient(180deg,#C08B3E,#A8742C);transform:scale(1.07)}
+.mf .bubble.sel::after{border-top-color:#A8742C}
 .mf .bubble.full{background:#8a8578}
 .mf .bubble.full::after{border-top-color:#8a8578}
-.mf .count-bar{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:500;background:rgba(12,74,56,.93);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;white-space:nowrap}
+.mf .count-bar{position:absolute;left:50%;transform:translateX(-50%);top:12px;z-index:500;background:rgba(8,53,39,.88);backdrop-filter:blur(8px);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:8px 18px;white-space:nowrap;box-shadow:0 6px 18px rgba(8,53,39,.3);letter-spacing:.02em}
 .mf .locate{position:absolute;right:14px;bottom:16px;z-index:500;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--accent);font-size:23px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-md);cursor:pointer;border:0}
 .mf .empty-tip{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:500;background:rgba(255,255,255,.97);border-radius:14px;padding:18px 22px;text-align:center;font-size:14px;color:#4c4a42;box-shadow:var(--shadow-md);display:none}
 .mf .empty-tip button{margin-top:10px;background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
-.mf .sel-card{display:none;background:#fff;border-radius:20px;padding:12px;margin:10px 12px 14px;box-shadow:var(--shadow-md);gap:12px}
+.mf .sel-card{display:none;background:#fff;border-radius:22px;padding:14px;margin:12px 12px 16px;box-shadow:0 4px 10px rgba(24,44,36,.07),0 20px 44px rgba(24,44,36,.13);gap:14px}
 .mf .sel-card.show{display:flex}
-.mf .sel-card img{width:104px;height:118px;object-fit:cover;border-radius:14px;background:#E9E6DD;flex-shrink:0}
+.mf .sel-card img{width:110px;height:126px;object-fit:cover;border-radius:16px;background:#E9E6DD;flex-shrink:0}
 .mf .sel-info{flex:1;min-width:0}
 .mf .sel-name-row{display:flex;align-items:center;gap:8px}
 .mf .sel-name{font-size:17px;font-weight:700;white-space:nowrap}
@@ -66,7 +69,7 @@
 .mf .sel-actions{display:flex;flex-direction:column;justify-content:center;gap:8px;flex-shrink:0}
 .mf .sel-actions a{text-align:center;font-size:13.5px;font-weight:700;border-radius:999px;padding:8px 14px}
 .mf .a-nav{color:var(--accent);background:var(--accent-soft)}
-.mf .a-go{color:#fff;background:var(--accent)}
+.mf .a-go{color:#fff;background:var(--accent);box-shadow:0 6px 16px rgba(12,74,56,.35)}
 .leaflet-control-attribution{font-size:9px!important}
 .map-entry{display:flex;align-items:center;gap:14px;background:var(--accent);border-radius:20px;padding:16px 20px;margin:14px 0 2px;box-shadow:0 10px 26px rgba(12,74,56,.28)}
 .map-entry .me-ico{font-size:26px}
@@ -144,7 +147,7 @@ const PRICE_PRESETS = [
 const emptyF = () => ({line:"",station:"",district:"",priceKey:"all",rmin:0,rmax:4000,rental:"",lease:"",bed:"",fee:"",tags:[]});
 let F = emptyF(), D = emptyF(), panel = "", posTab = "metro", selectedId = null, markers = {};
 const map = L.map("map",{zoomControl:false}).setView([30.56,114.31],11);
-L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",{subdomains:["1","2","3","4"],maxZoom:18,attribution:"© 高德地图"}).addTo(map);
+L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=8&x={x}&y={y}&z={z}",{subdomains:["1","2","3","4"],maxZoom:18,tileSize:512,zoomOffset:-1,attribution:"© 高德地图"}).addTo(map);
 
 const strip = s => (s||"").replace(/站$/,"");
 function priceHit(s,min,max){ const ps=s.types.map(t=>t.price).filter(p=>p); if(!ps.length) return s.price>=min && s.price<max; return ps.some(p=>p>=min && p<max); }
@@ -162,7 +165,7 @@ function match(s,f,kw){
   if(f.tags.length && !f.tags.every(t=>s.tags.includes(t))) return false;
   return true;
 }
-function bubbleHtml(s){ const label = s.isFull ? esc(s.name)+" · 已满租" : (s.rooms>0 ? esc(s.name)+" ("+s.rooms+"套)" : esc(s.name)+" ¥"+s.price+"起");
+function bubbleHtml(s){ const label = s.isFull ? esc(s.name)+" · 已满租" : (s.rooms>0 ? esc(s.name)+" ("+s.rooms+"套)" : esc(s.name)+` <b>¥${s.price}起</b>`);
   return `<div class="bubble ${selectedId===s.slug?'sel':''} ${s.isFull?'full':''}">${label}</div>`; }
 function apply(){
   const kw=document.getElementById("kw").value.trim();
