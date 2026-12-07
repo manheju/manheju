@@ -200,6 +200,11 @@
       if(!isLive){ return []; }
       return await rest("customers", "select=*&order=created_at.desc", { admin:true }) || [];
     },
+    // 某客户的行为轨迹（events 表按 openid 查，管理员令牌读）
+    async listCustomerEvents(openid){
+      if(!isLive || !openid){ return []; }
+      return await rest("events", "select=*&openid=eq." + encodeURIComponent(openid) + "&order=created_at.desc&limit=100", { admin:true }) || [];
+    },
     async adminUpsert(table, row){
       const map = { stores:"stores", room_types:"roomTypes", room_media:"roomMedia", available_rooms:"availableRooms", price_sheets:"priceSheets" };
       if(!isLive){ const db=demoDB(); const arr=db[map[table]]; if(!row.id) row.id=uid(); const i=arr.findIndex(x=>x.id===row.id); if(i>=0) arr[i]={...arr[i],...row}; else arr.push(row); saveDemo(db); return row; }

@@ -115,14 +115,49 @@ const CustPanel = {
       const withPhone = rows.filter(r=>r.phone).length;
       const fmt = t => t ? new Date(t).toLocaleString('zh-CN',{ timeZone:'Asia/Shanghai', hour12:false }) : '—';
       el.innerHTML = '<div class="card"><h2>客户登录信息</h2>' +
-        '<p class="hint">共 ' + rows.length + ' 位客户登录过，其中 ' + withPhone + ' 位已授权手机号。手机号只有客户本人在小程序登录时点了「授权手机号」才会有；没授权的只显示昵称。</p>' +
+        '<p class="hint">共 ' + rows.length + ' 位客户登录过，其中 ' + withPhone + ' 位已授权手机号。手机号只有客户本人在小程序登录时点了「授权手机号」才会有；没授权的只显示昵称。点「看轨迹」能看到这位客户在小程序里用过什么功能、点开过哪家店、做过什么动作。</p>' +
         '<div class="row" style="margin-bottom:10px"><button class="small" onclick="CustPanel.load()">刷新数据</button></div>' +
-        (rows.length ? '<table><tr><th>昵称</th><th>手机号</th><th>注册时间</th><th>最近更新</th></tr>' +
-          rows.map(r=>'<tr><td>' + esc(r.nickname || '（未填昵称）') + '</td><td>' + (r.phone ? esc(r.phone) : '<span class="hint">未授权</span>') + '</td><td>' + fmt(r.created_at) + '</td><td>' + fmt(r.updated_at) + '</td></tr>').join('') +
+        (rows.length ? '<table><tr><th>昵称</th><th>手机号</th><th>注册时间</th><th>最近更新</th><th>行为轨迹</th></tr>' +
+          rows.map((r,i)=>'<tr><td>' + esc(r.nickname || '（未填昵称）') + '</td><td>' + (r.phone ? esc(r.phone) : '<span class="hint">未授权</span>') + '</td><td>' + fmt(r.created_at) + '</td><td>' + fmt(r.updated_at) + '</td>' +
+            '<td><button class="small ghost" onclick="CustPanel.timeline(\'' + esc(r.openid) + '\',' + i + ')">看轨迹</button></td></tr>' +
+            '<tr id="cust-tl-' + i + '" style="display:none"><td colspan="5"></td></tr>').join('') +
           '</table>' : '<p class="hint">还没有客户登录过。客户在小程序「我的」里登录后，这里就会出现。</p>') +
         '</div>';
     }catch(e){
       el.innerHTML = '<div class="card"><p class="err">加载失败：' + esc(e.message || e) + '</p><div class="row"><button class="small" onclick="CustPanel.load()">重试</button></div></div>';
+    }
+  },
+  async timeline(openid, idx){
+    const tr = document.getElementById('cust-tl-' + idx);
+    if(!tr) return;
+    if(tr.style.display !== 'none'){ tr.style.display = 'none'; return; }
+    tr.style.display = '';
+    const td = tr.querySelector('td');
+    td.innerHTML = '<span class="hint">加载轨迹中…</span>';
+    try{
+      const evs = await ManjuData.listCustomerEvents(openid);
+      const storeName = id => { const s = (cache.stores||[]).find(x=>x.id===id); return s ? s.name : ''; };
+      const typeName = id => { const t = (cache.roomTypes||[]).find(x=>x.id===id); return t ? t.name : ''; };
+      const fmt = t => t ? new Date(t).toLocaleString('zh-CN',{ timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false }) : '';
+      const label = e => {
+        const sn = e.store_id ? storeName(e.store_id) : '';
+        const tn = e.room_type_id ? typeName(e.room_type_id) : '';
+        switch(e.kind){
+          case 'enter': return '进入小程序';
+          case 'tap_map_entry': return '点了「地图找房」入口';
+          case 'view_map': return '打开地图找房';
+          case 'view_store': return '看门店' + (sn ? '：' + sn : '');
+          case 'view_type': return '看房型' + (sn || tn ? '：' + [sn, tn].filter(Boolean).join(' · ') : '');
+          case 'tap_call': return '点了拨打电话' + (sn ? '（' + sn + '）' : '');
+          case 'tap_qr': return '看了管家微信二维码' + (sn ? '（' + sn + '）' : '');
+          default: return e.kind || '其他动作';
+        }
+      };
+      td.innerHTML = evs.length
+        ? '<div style="text-align:left;line-height:1.9">' + evs.map(e=>'<div>' + fmt(e.created_at) + ' · ' + esc(label(e)) + '</div>').join('') + '</div>'
+        : '<span class="hint">暂无行为记录。这位客户可能只登录、还没浏览过门店。</span>';
+    }catch(e){
+      td.innerHTML = '<span class="err">轨迹加载失败：' + esc(e.message || e) + '</span>';
     }
   }
 };
