@@ -17,7 +17,7 @@ async function showPanel(user){ $('#loginBox').style.display='none'; $('#panel')
 async function reloadAll(){ cache.stores=await ManjuData.adminList('stores'); cache.roomTypes=await ManjuData.adminList('room_types'); try{cache.roomMedia=await ManjuData.adminList('room_media')}catch(e){} try{cache.availableRooms=await ManjuData.adminList('available_rooms')}catch(e){} renderStores(); renderTypes(); renderRooms(); renderSheets(); }
 ManjuData.adminSession().then(u=>{ if(u) showPanel(u); });
 
-$$('.tabs button').forEach(b=>b.onclick=()=>{ $$('.tabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); ['stores','types','rooms','sheets','attr'].forEach(t=>$('#tab-'+t).style.display = t===b.dataset.tab?'block':'none'); if(b.dataset.tab==='attr' && window.AttrPanel) AttrPanel.load(); });
+$$('.tabs button').forEach(b=>b.onclick=()=>{ $$('.tabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); ['stores','types','rooms','sheets','attr','customers'].forEach(t=>$('#tab-'+t).style.display = t===b.dataset.tab?'block':'none'); if(b.dataset.tab==='attr' && window.AttrPanel) AttrPanel.load(); if(b.dataset.tab==='customers') CustPanel.load(); });
 
 // ---------- 门店 ----------
 function renderStores(){
@@ -104,3 +104,26 @@ function renderSheets(){
   const btn=$('#sheetBtn'); if(btn) btn.onclick=async()=>{ const f=$('#sheetFile').files[0]; if(!f){ alert('先选择截图'); return; } try{ const url=await ManjuData.uploadFile('price-sheets',f,'sheets'); if(ManjuData.isLive){ await ManjuData.adminUpsert('price_sheets',{file_name:f.name,storage_path:String(url).split('|')[1]||'',sort_order:0}); } else { const db=JSON.parse(localStorage.getItem('manheju_demo_db_v1')); db.priceSheets.push({id:Date.now().toString(36),file_name:f.name,media_url:url,sort_order:0}); localStorage.setItem('manheju_demo_db_v1',JSON.stringify(db)); cache.priceSheets=db.priceSheets; } $('#sheetMsg').innerHTML='<span class="ok">已归档</span>'; await reloadAll(); }catch(e){ $('#sheetMsg').innerHTML='<span class="err">上传失败：'+esc(e.message)+'（演示模式可忽略，正式模式请先建桶/表）</span>'; } };
 }
 window.delSheet=async id=>{ if(!confirm('删除这条归档记录？')) return; try{ await ManjuData.adminDelete('price_sheets',id);}catch(e){ const db=JSON.parse(localStorage.getItem('manheju_demo_db_v1')); db.priceSheets=db.priceSheets.filter(x=>x.id!==id); localStorage.setItem('manheju_demo_db_v1',JSON.stringify(db)); } await reloadAll(); };
+
+// ---------- 客户登录信息（customers 表，仅管理员登录后可读） ----------
+const CustPanel = {
+  async load(){
+    const el = $('#tab-customers');
+    el.innerHTML = '<div class="card"><p class="hint">加载中…</p></div>';
+    try{
+      const rows = await ManjuData.listCustomers();
+      const withPhone = rows.filter(r=>r.phone).length;
+      const fmt = t => t ? new Date(t).toLocaleString('zh-CN',{ timeZone:'Asia/Shanghai', hour12:false }) : '—';
+      el.innerHTML = '<div class="card"><h2>客户登录信息</h2>' +
+        '<p class="hint">共 ' + rows.length + ' 位客户登录过，其中 ' + withPhone + ' 位已授权手机号。手机号只有客户本人在小程序登录时点了「授权手机号」才会有；没授权的只显示昵称。</p>' +
+        '<div class="row" style="margin-bottom:10px"><button class="small" onclick="CustPanel.load()">刷新数据</button></div>' +
+        (rows.length ? '<table><tr><th>昵称</th><th>手机号</th><th>注册时间</th><th>最近更新</th></tr>' +
+          rows.map(r=>'<tr><td>' + esc(r.nickname || '（未填昵称）') + '</td><td>' + (r.phone ? esc(r.phone) : '<span class="hint">未授权</span>') + '</td><td>' + fmt(r.created_at) + '</td><td>' + fmt(r.updated_at) + '</td></tr>').join('') +
+          '</table>' : '<p class="hint">还没有客户登录过。客户在小程序「我的」里登录后，这里就会出现。</p>') +
+        '</div>';
+    }catch(e){
+      el.innerHTML = '<div class="card"><p class="err">加载失败：' + esc(e.message || e) + '</p><div class="row"><button class="small" onclick="CustPanel.load()">重试</button></div></div>';
+    }
+  }
+};
+window.CustPanel = CustPanel;

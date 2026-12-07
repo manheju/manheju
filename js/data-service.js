@@ -195,6 +195,11 @@
       if(!isLive){ return [...(demoDB()[map[table]]||[])].sort(bySort); }
       return await rest(table, "select=*&order=sort_order.asc", { admin:true }) || [];
     },
+    // 客户登录信息（customers 表）：只有管理员登录令牌能读（RLS 策略 admins read customers），未登录/公开 key 读到的是空。
+    async listCustomers(){
+      if(!isLive){ return []; }
+      return await rest("customers", "select=*&order=created_at.desc", { admin:true }) || [];
+    },
     async adminUpsert(table, row){
       const map = { stores:"stores", room_types:"roomTypes", room_media:"roomMedia", available_rooms:"availableRooms", price_sheets:"priceSheets" };
       if(!isLive){ const db=demoDB(); const arr=db[map[table]]; if(!row.id) row.id=uid(); const i=arr.findIndex(x=>x.id===row.id); if(i>=0) arr[i]={...arr[i],...row}; else arr.push(row); saveDemo(db); return row; }
